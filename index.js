@@ -18,6 +18,10 @@ const origin = `http://${options.host}:${options.port}`;
 
 const app = express();
 
+app.post('/register', (req, res) => {
+
+});
+
 app.listen(options.port, options.host, () => {
 	console.log(`Server running at ${origin}/`);
 });
