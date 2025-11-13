@@ -1,6 +1,6 @@
-const { program } = require('commander');
-const http = require('http')
-const fs = require('fs')
+import { program } from 'commander';
+import fs from 'fs';
+import express from 'express';
 
 program
 	.requiredOption('-h, --host <address>', 'host address')
@@ -16,8 +16,8 @@ if (!fs.existsSync(dir))
 
 const origin = `http://${options.host}:${options.port}`;
 
-const server = http.createServer();
+const app = express();
 
-server.listen(options.port, options.host, () => {
+app.listen(options.port, options.host, () => {
 	console.log(`Server running at ${origin}/`);
 });
