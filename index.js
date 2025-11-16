@@ -25,10 +25,12 @@ const storage = multer.diskStorage({
 	filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
 const upload = multer({ storage });
-const inventoryList = [];
+let inventoryList = [];
 let nextId = 1;
 
 const app = express();
+
+app.use(express.urlencoded());
 
 app.post('/register', upload.single('photo'), (req, res) => {
 	const { inventory_name, description } = req.body;
@@ -59,7 +61,7 @@ app.get('/inventory/:id', (req, res) => {
 	const item = inventoryList.find(item => item.id === itemId);
 
 	if (!item)
-		return res.status(404).json({ error: 'inventory item not found' });
+		return res.status(404).json({ error: 'item not found' });
 
 	return res.status(200).json({ item });
 });
@@ -69,7 +71,7 @@ app.put('/inventory/:id', upload.none(), (req, res) => {
 	const item = inventoryList.find(item => item.id === itemId);
 
 	if (!item)
-		return res.status(404).json({ error: 'inventory item not found' });
+		return res.status(404).json({ error: 'item not found' });
 
 	const { inventory_name, description } = req.body;
 	if (inventory_name)
@@ -109,12 +111,46 @@ app.put('/inventory/:id/photo', upload.single('photo'), (req, res) => {
 
 app.delete('/inventory/:id', (req, res) => {
 	const itemId = parseInt(req.params.id);
+	const originalLength = inventoryList.length;
+	inventoryList = inventoryList.filter(item => item.id !== itemId);
+
+	if (inventoryList.length === originalLength)
+		return res.status(404).json({ error: 'item not found' });
+	
+	return res.status(200).json({ message: 'item deleted successfully' });
+});
+
+app.get('/RegisterForm.html', (req, res) => {
+	res.sendFile(path.join(__dirname, 'RegisterForm.html'));
+});
+
+app.get('/SearchForm.html', (req, res) => {
+	res.sendFile(path.join(__dirname, 'SearchForm.html'));
+});
+
+app.get('/search', (req, res) => {
+	console.log(req.query);
+	const { id, includePhoto } = req.query;
+
+	const itemId = parseInt(id);
+	const hasPhoto = (includePhoto === 'on');
 	const item = inventoryList.find(item => item.id === itemId);
 
 	if (!item)
 		return res.status(404).json({ error: 'item not found' });
 
+	const absolutePath = path.join(__dirname, options.cache, item.photo);
 
+	return res.status(200).json({
+		id: item.id,
+		inventory_name: item.inventory_name,
+		description: item.description,
+		photo: hasPhoto ? absolutePath : null
+	});
+});
+
+app.all('/*all', (req, res) => {
+	res.status(405).json({ error: 'method not allowed' });
 });
 
 app.listen(options.port, options.host, () => {
